@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>GAG2 Ultimate Tracker</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+*{
+box-sizing:border-box;
+}
+
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:
+radial-gradient(circle at top,#60458c,#11111b 75%);
+color:white;
+min-height:100vh;
+overflow-x:hidden;
+}
+
+
+/* stars */
+
+.star{
+position:fixed;
+width:3px;
+height:3px;
+background:white;
+border-radius:50%;
+animation:fall 8s linear infinite;
+}
+
+@keyframes fall{
+
+from{
+transform:translateY(-20px);
+}
+
+to{
+transform:translateY(110vh);
+}
+
+}
+
+
+header{
+
+text-align:center;
+
+font-size:40px;
+
+font-weight:900;
+
+padding:25px;
+
+text-shadow:
+0 0 15px #27e0c8;
+
+}
+
+
+
+.dashboard{
+
+display:grid;
+
+grid-template-columns:2fr 1fr;
+
+gap:20px;
+
+padding:20px;
+
+}
+
+
+
+.card{
+
+background:#211d3b;
+
+border-radius:25px;
+
+padding:20px;
+
+box-shadow:0 0 30px black;
+
+}
+
+
+
+h2{
+
+color:#27e0c8;
+
+}
+
+
+
+button{
+
+background:#27e0c8;
+
+border:0;
+
+padding:12px;
+
+border-radius:15px;
+
+font-weight:bold;
+
+cursor:pointer;
+
+margin:4px;
+
+}
+
+
+
+button:hover{
+
+transform:scale(1.05);
+
+}
+
+
+
+input,textarea{
+
+width:100%;
+
+background:#101018;
+
+color:white;
+
+border:2px solid #333;
+
+padding:12px;
+
+border-radius:15px;
+
+}
+
+
+
+.timer{
+
+font-size:45px;
+
+text-align:center;
+
+color:#ffe66d;
+
+font-weight:bold;
+
+}
+
+
+
+.seed{
+
+display:flex;
+
+justify-content:space-between;
+
+align-items:center;
+
+background:#302b52;
+
+padding:12px;
+
+margin:8px 0;
+
+border-radius:15px;
+
+border-left:8px solid gray;
+
+}
+
+
+
+.Uncommon{
+border-color:#5ad15a;
+}
+
+.Rare{
+border-color:#2f95ff;
+}
+
+.Epic{
+border-color:#9a55f0;
+}
+
+.Legendary{
+border-color:#f0a81e;
+}
+
+.Mythic{
+border-color:#ff5c8a;
+}
+
+.Super{
+border-color:#27e0c8;
+box-shadow:0 0 15px #27e0c8;
+}
+
+
+
+.stock{
+
+color:#7cff7c;
+
+font-weight:bold;
+
+}
+
+
+.empty{
+
+color:#ff7777;
+
+}
+
+
+
+@media(max-width:800px){
+
+.dashboard{
+
+grid-template-columns:1fr;
+
+}
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<header>
+🌱 GAG2 ULTIMATE TRACKER
+</header>
+
+
+
+<div class="dashboard">
+
+
+<div class="card">
+
+
+<h2>
+🌱 Seeds
+</h2>
+
+
+<input id="search"
+placeholder="Search seeds..."
+oninput="renderSeeds()">
+
+
+
+<br>
+
+
+<button onclick="setFilter('all')">
+🌱 All
+</button>
+
+
+<button onclick="setFilter('favorites')">
+⭐ Favorites
+</button>
+
+
+<button onclick="setFilter('stock')">
+🟢 In Stock
+</button>
+
+
+<button onclick="setFilter('super')">
+⭐ Super
+</button>
+
+
+
+<div id="seedList">
+Loading...
+</div>
+
+
+</div>
+
+
+
+
+<div>
+
+
+<div class="card">
+
+<h2>
+🕒 Local Time
+</h2>
+
+
+<p id="localTime">
+Loading...
+</p>
+
+
+<h2>
+🌱 Next Restock
+</h2>
+
+
+<div class="timer" id="timer">
+Loading...
+</div>
+
+
+<p id="nextTime">
+
+</p>
+
+
+</div>
+
+
+
+
+<div class="card">
+
+<h2>
+🔔 Alerts
+</h2>
+
+
+<button onclick="enableAlerts()">
+Enable Alerts
+</button>
+
+
+<p id="alert">
+No alerts
+</p>
+
+
+</div>
+
+
+
+<div class="card">
+
+<h2>
+📝 Notes
+</h2>
+
+
+<textarea id="notes"
+rows="8"
+placeholder="GAG2 notes..."></textarea>
+
+
+<button onclick="saveNotes()">
+Save
+</button>
+
+
+</div>
+
+
+
+</div>
+
+
+</div>
+
+
+<script>
+
+
+// create stars
+
+for(let i=0;i<80;i++){
+
+let s=document.createElement("div");
+
+s.className="star";
+
+s.style.left=Math.random()*100+"%";
+
+s.style.animationDelay=Math.random()*8+"s";
+
+document.body.appendChild(s);
+
+}
+
+
+
+
+// LOCAL CLOCK RESTOCK SYSTEM
+
+
+function updateClock(){
+
+
+let now=new Date();
+
+
+document.getElementById("localTime")
+.innerHTML =
+now.toLocaleTimeString();
+
+
+
+let minutes=
+now.getMinutes();
+
+
+let seconds=
+now.getSeconds();
+
+
+
+let next=
+5-(minutes%5);
+
+
+let remaining=
+(next*60)-seconds;
+
+
+
+if(remaining<=0){
+
+remaining=300;
+
+}
+
+
+
+let m=
+Math.floor(remaining/60);
+
+
+let s=
+remaining%60;
+
+
+
+document.getElementById("timer")
+.innerHTML =
+m+":"+String(s).padStart(2,"0");
+
+
+
+let nextDate=
+new Date(now.getTime()+remaining*1000);
+
+
+
+document.getElementById("nextTime")
+.innerHTML=
+"Next restock: "+
+nextDate.toLocaleTimeString();
+
+
+
+}
+
+
+
+setInterval(updateClock,1000);
+
+updateClock();
+
+
+
+// =====================
+// SEED DATABASE
+// =====================
+
+
+const seeds = [
+
+{name:"Tulip", rarity:"Uncommon"},
+{name:"Tomato", rarity:"Uncommon"},
+{name:"Apple", rarity:"Uncommon"},
+
+{name:"Bamboo", rarity:"Rare"},
+{name:"Corn", rarity:"Rare"},
+{name:"Cactus", rarity:"Rare"},
+{name:"Pineapple", rarity:"Rare"},
+
+{name:"Mushroom", rarity:"Epic"},
+{name:"Green Bean", rarity:"Epic"},
+{name:"Banana", rarity:"Epic"},
+{name:"Grape", rarity:"Epic"},
+{name:"Coconut", rarity:"Epic"},
+{name:"Mango", rarity:"Epic"},
+
+{name:"Rocket Pop", rarity:"Legendary"},
+{name:"Dragon Fruit", rarity:"Legendary"},
+{name:"Acorn", rarity:"Legendary"},
+{name:"Cherry", rarity:"Legendary"},
+{name:"Sunflower", rarity:"Legendary"},
+{name:"Fire Fern", rarity:"Legendary"},
+
+{name:"Venus Fly Trap", rarity:"Mythic"},
+{name:"Pomegranate", rarity:"Mythic"},
+{name:"Poison Apple", rarity:"Mythic"},
+{name:"Venom Spitter", rarity:"Mythic"},
+
+{name:"Moon Bloom", rarity:"Super"},
+{name:"Sun Bloom", rarity:"Super"},
+{name:"Hypno Bloom", rarity:"Super"},
+{name:"Dragon's Breath", rarity:"Super"},
+{name:"Star Fruit", rarity:"Super"}
+
+];
+
+
+
+
+// =====================
+// FAVORITES
+// =====================
+
+
+let favorites =
+JSON.parse(
+localStorage.getItem("gag2_favorites")
+|| "[]"
+);
+
+
+
+
+let filter="all";
+
+
+
+function saveFavorites(){
+
+localStorage.setItem(
+"gag2_favorites",
+JSON.stringify(favorites)
+);
+
+}
+
+
+
+
+
+function toggleFavorite(name){
+
+
+if(
+favorites.includes(name)
+){
+
+
+favorites =
+favorites.filter(
+x=>x!==name
+);
+
+
+}
+
+else{
+
+
+favorites.push(name);
+
+
+}
+
+
+
+saveFavorites();
+
+renderSeeds();
+
+
+}
+
+
+
+
+
+function setFilter(type){
+
+filter=type;
+
+renderSeeds();
+
+}
+
+
+
+
+
+function renderSeeds(){
+
+
+let box =
+document.getElementById("seedList");
+
+
+let search =
+document.getElementById("search")
+.value
+.toLowerCase();
+
+
+
+box.innerHTML="";
+
+
+
+seeds.forEach(seed=>{
+
+
+let name =
+seed.name;
+
+
+
+let rarity =
+seed.rarity;
+
+
+
+// search
+
+if(
+!name.toLowerCase()
+.includes(search)
+){
+
+return;
+
+}
+
+
+
+
+// filters
+
+
+if(
+filter==="favorites"
+&&
+!favorites.includes(name)
+){
+
+return;
+
+}
+
+
+
+if(
+filter==="super"
+&&
+rarity!=="Super"
+){
+
+return;
+
+}
+
+
+
+
+let div =
+document.createElement("div");
+
+
+
+div.className =
+"seed "+rarity;
+
+
+
+let fav =
+favorites.includes(name)
+?
+"⭐"
+:
+"☆";
+
+
+
+div.innerHTML =
+
+`
+
+<div>
+
+<b>${fav} ${name}</b>
+
+<br>
+
+<small>${rarity}</small>
+
+</div>
+
+
+<button onclick="toggleFavorite('${name}')">
+
+${fav}
+
+</button>
+
+`;
+
+
+
+box.appendChild(div);
+
+
+
+});
+
+
+}
+
+
+
+
+renderSeeds();
+
+// =====================
+// LIVE GAG2 STOCK API
+// =====================
+
+
+const API =
+"https://gag.gg/api/seed-restock";
+
+
+
+let stockData={};
+
+
+
+
+// Load live stock
+
+async function loadStock(){
+
+
+try{
+
+
+let response =
+await fetch(API);
+
+
+
+let data =
+await response.json();
+
+
+
+stockData={};
+
+
+
+data.seeds.forEach(seed=>{
+
+
+stockData[seed.name]=seed;
+
+
+});
+
+
+
+document.getElementById("alert")
+.innerHTML =
+"🟢 Live GAG2 stock connected";
+
+
+
+checkHypno();
+
+
+
+renderSeeds();
+
+
+
+}
+
+
+catch(error){
+
+
+document.getElementById("alert")
+.innerHTML =
+"🟡 API unavailable - website still running";
+
+
+}
+
+
+}
+
+
+
+
+
+// Update render with stock info
+
+
+const oldRender =
+renderSeeds;
+
+
+
+renderSeeds=function(){
+
+
+let box =
+document.getElementById("seedList");
+
+
+let search =
+document.getElementById("search")
+.value
+.toLowerCase();
+
+
+
+box.innerHTML="";
+
+
+
+seeds.forEach(seed=>{
+
+
+let name=seed.name;
+
+
+let rarity=seed.rarity;
+
+
+
+if(
+!name.toLowerCase()
+.includes(search)
+){
+
+return;
+
+}
+
+
+
+
+if(
+filter==="favorites"
+&&
+!favorites.includes(name)
+){
+
+return;
+
+}
+
+
+
+if(
+filter==="super"
+&&
+rarity!=="Super"
+){
+
+return;
+
+}
+
+
+
+let info =
+stockData[name];
+
+
+
+let inStock =
+info?.inStockNow;
+
+
+
+if(
+filter==="stock"
+&&
+!inStock
+){
+
+return;
+
+}
+
+
+
+let qty =
+info?.lastQty || 0;
+
+
+
+let div =
+document.createElement("div");
+
+
+
+div.className =
+"seed "+rarity;
+
+
+
+let fav =
+favorites.includes(name)
+?
+"⭐"
+:
+"☆";
+
+
+
+div.innerHTML=
+
+`
+
+<div>
+
+<b>
+${fav} ${name}
+</b>
+
+<br>
+
+<small>${rarity}</small>
+
+</div>
+
+
+<div class="${inStock?"stock":"empty"}">
+
+
+${
+
+inStock
+
+?
+
+"🟢 x"+qty
+
+:
+
+"❌"
+
+}
+
+
+</div>
+
+
+
+<button onclick="toggleFavorite('${name}')">
+
+${fav}
+
+</button>
+
+
+`;
+
+
+
+box.appendChild(div);
+
+
+
+});
+
+
+};
+
+
+
+
+
+
+
+// HYPNO BLOOM ALERT
+
+
+let lastHypno=false;
+
+
+
+function checkHypno(){
+
+
+let hypno =
+stockData["Hypno Bloom"];
+
+
+
+if(
+hypno
+&&
+hypno.inStockNow
+&&
+!lastHypno
+){
+
+
+lastHypno=true;
+
+
+
+document.getElementById("alert")
+.innerHTML =
+"🚨 HYPNO BLOOM IS IN STOCK!";
+
+
+sendNotification(
+"Hypno Bloom Found!",
+"Quantity: x"+hypno.lastQty
+);
+
+
+
+}
+
+
+
+if(
+!hypno?.inStockNow
+){
+
+lastHypno=false;
+
+}
+
+
+}
+
+
+
+
+
+// Browser notifications
+
+
+function enableAlerts(){
+
+
+if(
+!"Notification" in window
+){
+
+alert(
+"Notifications not supported"
+);
+
+return;
+
+}
+
+
+
+Notification.requestPermission();
+
+}
+
+
+
+function sendNotification(title,text){
+
+
+if(
+Notification.permission==="granted"
+){
+
+
+new Notification(
+title,
+{
+body:text
+}
+);
+
+
+}
+
+
+}
+
+
+
+
+// Load stock now
+
+loadStock();
+
+
+
+// Refresh every 5 minutes
+
+setInterval(
+loadStock,
+300000
+);
+
+// =====================
+// NOTES SAVE SYSTEM
+// =====================
+
+
+const notesBox =
+document.getElementById("notes");
+
+
+
+notesBox.value =
+localStorage.getItem("gag2_notes")
+||
+"";
+
+
+
+function saveNotes(){
+
+
+localStorage.setItem(
+"gag2_notes",
+notesBox.value
+);
+
+
+
+document.getElementById("alert")
+.innerHTML =
+"✅ Notes saved";
+
+
+}
+
+
+
+
+
+// =====================
+// RESTOCK HISTORY
+// =====================
+
+
+let history =
+JSON.parse(
+localStorage.getItem("gag2_history")
+||
+"[]"
+);
+
+
+
+function addHistory(seed,amount){
+
+
+history.unshift({
+
+seed:seed,
+
+amount:amount,
+
+time:new Date()
+.toLocaleTimeString()
+
+});
+
+
+
+if(history.length>50){
+
+history.pop();
+
+}
+
+
+
+localStorage.setItem(
+"gag2_history",
+JSON.stringify(history)
+);
+
+
+}
+
+
+
+
+
+
+// =====================
+// SOUND ALERT
+// =====================
+
+
+function playAlert(){
+
+
+let audio =
+new Audio(
+"https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
+);
+
+
+audio.play()
+.catch(()=>{});
+
+
+}
+
+
+
+
+
+
+// Replace notification with sound too
+
+
+const oldSendNotification =
+sendNotification;
+
+
+
+sendNotification=function(title,text){
+
+
+playAlert();
+
+
+oldSendNotification(
+title,
+text
+);
+
+
+};
+
+
+
+
+
+
+
+// =====================
+// STOCK CHECK HISTORY
+// =====================
+
+
+let oldStock={};
+
+
+
+function checkStockChanges(){
+
+
+Object.keys(stockData)
+.forEach(name=>{
+
+
+let current =
+stockData[name];
+
+
+
+if(
+current.inStockNow
+&&
+!oldStock[name]
+){
+
+
+addHistory(
+name,
+current.lastQty
+);
+
+
+}
+
+
+
+oldStock[name]=
+current.inStockNow;
+
+
+});
+
+
+}
+
+
+
+
+// run after every update
+
+
+setInterval(()=>{
+
+
+checkStockChanges();
+
+
+},5000);
+
+
+
+
+
+
+// =====================
+// STARTUP
+// =====================
+
+
+document.getElementById("alert")
+.innerHTML =
+"🌱 GAG2 Tracker Ready";
+
+
+
+</script>
+
+
+</body>
+
+</html>
